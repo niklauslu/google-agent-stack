@@ -1,5 +1,7 @@
 # google-agent-stack
 
+[![skills.sh](https://skills.sh/b/niklauslu/google-agent-stack)](https://skills.sh/niklauslu/google-agent-stack/google-agent-stack)
+
 一个可跨 Agent 复用的 Google AI Pro 工具链技能：安装、体检、修复、同步和常用工作流都收在同一处。
 
 ## Install

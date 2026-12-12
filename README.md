@@ -2,31 +2,31 @@
 
 [![skills.sh](https://skills.sh/b/niklauslu/google-agent-stack)](https://skills.sh/niklauslu/google-agent-stack/google-agent-stack)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[English](README.en.md) | 中文
+English | [中文](README.zh.md)
 
-一个可跨 Agent 复用的 Google AI Pro 工具链技能：**一次安装、一份配置、一套密钥**，把 7 项 Google 能力接入 Claude Code、Gemini CLI、Antigravity、Codex、Cursor、VS Code 和 WorkBuddy——不再在七八个网页标签之间当"人肉路由器"。
+A cross-agent skill for the Google AI Pro toolchain: **install once, one config, one secrets file** — wiring 7 Google capabilities into Claude Code, Gemini CLI, Antigravity, Codex, Cursor, VS Code, and WorkBuddy, so you stop being a human router across a dozen browser tabs.
 
-## 它管理什么
+## What it manages
 
-| # | 能力 | 工具 | 花费 |
-|---|------|------|------|
-| 1 | 每月云端赠额 | Google Developer Program（Pro $10/月、Ultra 最高 $100/月） | 免费 |
-| 2 | 云端 GPU 跑脚本 | Colab CLI（跑完自动释放算力） | 消耗 Colab 配额 |
-| 3 | 接管浏览器 Notebook | Colab MCP | 消耗 Colab 配额 |
-| 4 | Flow 生图/生视频 | gflow-cli（Veo / Nano Banana，默认 `--no-spend`） | Flow 点数 / 每日配额 |
-| 5 | Gemini API（研报、读文件、TTS、作曲） | gemini-mcp | 云端赠额优先抵扣 |
-| 6 | Workspace 结构化 CLI | gws（Drive / Gmail / Calendar / Sheets / Docs） | 免费 |
-| 7 | Workspace MCP | @aaronsb/google-workspace-mcp | 免费 |
+| # | Capability | Tool | Cost |
+|---|-----------|------|------|
+| 1 | Monthly cloud credits | Google Developer Program (Pro $10/mo, Ultra up to $100/mo) | Free |
+| 2 | Cloud GPU scripts | Colab CLI (auto-releases runtime when done) | Colab quota |
+| 3 | Browser notebook control | Colab MCP | Colab quota |
+| 4 | Flow image/video generation | gflow-cli (Veo / Nano Banana, `--no-spend` by default) | Flow credits / daily quota |
+| 5 | Gemini API (research, file reading, TTS, music) | gemini-mcp | Deducted from monthly credits |
+| 6 | Workspace structured CLI | gws (Drive / Gmail / Calendar / Sheets / Docs) | Free |
+| 7 | Workspace MCP | @aaronsb/google-workspace-mcp | Free |
 
-## 架构
+## Architecture
 
 ```
                      ┌────────────────────────────────┐
                      │  ~/.config/google-agent-stack/ │
-                     │  servers.json   单一 MCP 定义  │
-                     │  secrets.env    唯一密钥存放处 │
-                     │  bin/*          注入密钥的包装器 │
-                     │  sync.py        多 Agent 扇出  │
+                     │  servers.json   single MCP def │
+                     │  secrets.env    only key store │
+                     │  bin/*          secret-injecting wrappers
+                     │  sync.py        fan-out to agents
                      └───────────────┬────────────────┘
                                      │ sync
      ┌───────────┬───────────┬───────┴─────┬────────┬──────────────────┐
@@ -34,83 +34,83 @@
 Claude Code  Gemini CLI  Antigravity     Codex   Cursor   VS Code / WorkBuddy
 ```
 
-- **单一事实来源**：MCP 定义只在 `servers.json`，密钥只在 `secrets.env`（0600），改完跑一次 `sync.py` 扇出到全部 Agent（写入前自动备份）。
-- **防呆开关**：gflow 的 MCP 包装器默认带 `--no-spend`，不注册任何扣费/生成工具；解除前技能会强制先告知点数消耗。
-- **安全边界**：浏览器登录、OAuth 同意、API Key 创建、开发者计划绑定一律留给用户本人完成，脚本绝不触碰。
+- **Single source of truth**: MCP definitions live only in `servers.json`, keys only in `secrets.env` (0600). After a change, one `sync.py` run fans out to every agent (configs backed up before writing).
+- **Guardrail**: the gflow MCP wrapper ships with `--no-spend` — no billing or generation tools are registered; the skill forces a credits warning before removing it.
+- **Safety boundaries**: browser sign-in, OAuth consent, API key creation, and Developer Program binding are always left to the user; scripts never touch them.
 
-## 快速开始
+## Quick start
 
 ```bash
-# 1. 安装技能（只放 SKILL.md + 脚本，不自动装底层 CLI）
+# 1. Install the skill (SKILL.md + scripts only; CLI tools are not auto-installed)
 npx skills add niklauslu/google-agent-stack --skill google-agent-stack
-# 或全局安装到所有支持的 Agent：
+# or globally into all supported agents:
 npx skills add niklauslu/google-agent-stack --skill google-agent-stack -g -y
 
-# 2. 让你的 Agent 按技能执行安装（幂等，可反复跑）
-python3 <skill-dir>/scripts/install.py --check   # 只读预检
-python3 <skill-dir>/scripts/install.py           # 装 CLI + 生成配置 + 同步
+# 2. Have your agent run the install flow (idempotent, safe to re-run)
+python3 <skill-dir>/scripts/install.py --check   # read-only preflight
+python3 <skill-dir>/scripts/install.py           # install CLIs, generate config, sync
 
-# 3. 体检
-python3 <skill-dir>/scripts/doctor.py            # 只读，报告缺失项与下一步
+# 3. Health check
+python3 <skill-dir>/scripts/doctor.py            # read-only, reports gaps and next steps
 ```
 
-之后按 doctor 提示补齐三类人工步骤：填 `secrets.env`、浏览器授权（`gws auth login` / `gflow auth login` / `colab usage`）、在 [Developers Program](https://developers.google.com/program) 网页绑定赠额。完整的 GCP 项目搭建、OAuth 配置与排障见 [`references/tools.md`](skills/google-agent-stack/references/tools.md)，跨工具流水线见 [`references/cookbook.md`](skills/google-agent-stack/references/cookbook.md)。
+Then follow doctor's prompts for the three human-only steps: fill `secrets.env`, browser auth (`gws auth login` / `gflow auth login` / `colab usage`), and binding credits on the [Developer Program](https://developers.google.com/program) site. Full GCP project setup, OAuth configuration, and troubleshooting live in [`references/tools.md`](skills/google-agent-stack/references/tools.md); cross-tool pipelines in [`references/cookbook.md`](skills/google-agent-stack/references/cookbook.md).
 
-## 管理
+## Manage
 
 ```bash
 npx skills list
 npx skills update google-agent-stack
 npx skills remove google-agent-stack
-npx skills install          # 从 skills-lock.json 恢复项目技能
+npx skills install          # restore project skills from skills-lock.json
 ```
 
 ## Credentials
 
-本仓库不含任何真实密钥，只有占位符。使用前需自行填入 `~/.config/google-agent-stack/secrets.env`：
+This repository contains no real keys, only placeholders. Fill `~/.config/google-agent-stack/secrets.env` yourself:
 
-| 变量 | 来源 |
-|------|------|
+| Variable | Source |
+|----------|--------|
 | `GEMINI_API_KEY` | [AI Studio](https://aistudio.google.com/app/apikey) |
-| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | [Cloud Console 凭据页](https://console.cloud.google.com/apis/credentials)，Desktop app 类型 |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | [Cloud Console credentials](https://console.cloud.google.com/apis/credentials), Desktop app type |
 
-## 排障速查
+## Troubleshooting cheat sheet
 
-| 症状 | 解法 |
-|------|------|
-| `gws` 登录报 `403 access_denied` | OAuth 同意屏幕的 Test users 没加你的邮箱；加上即可，**不要 Publish**（会触发 Google 审核） |
-| gflow 打开的 Chrome"不是我的浏览器" | 有意设计：独立 profile 隔离登录态、规避风控；在该窗口内登录到 Flow 编辑器页面才算完成 |
-| gflow `Profile locked` | 登录进程还持有锁；停掉后台 `gflow auth login` 重试 |
-| gflow 重定向到落地页 | 登录被打断没写完标记，重跑 `gflow auth login --browser chrome`（cookie 还在，很快） |
-| Gemini 调用无 `candidates` | 模型已淘汰（如 `gemini-2.5-flash-lite`）；换 `gemini-3.5-*` 或 `3.1-pro` |
-| `gcloud projects create` 报 prohibited words | 项目 ID 含保留词，换个名字 |
-| 开发者计划赠额没生效 | 赠额**跟账号不跟项目**：用 `gcloud billing projects link` 把新项目绑到赠额所在的结算账号 |
+| Symptom | Fix |
+|---------|-----|
+| `gws` login fails with `403 access_denied` | Your email is missing from the OAuth consent screen's Test users; add it. **Do not Publish** the app (triggers Google review) |
+| gflow opens a Chrome that "isn't mine" | By design: an isolated profile keeps login state separate and avoids Google risk controls; sign in inside that window until the Flow editor loads |
+| gflow `Profile locked` | The login process still holds the lock; stop the background `gflow auth login` and retry |
+| gflow redirects to the landing page | Login was interrupted before the marker was written; re-run `gflow auth login --browser chrome` (cookies persist, quick) |
+| Gemini call returns no `candidates` | Deprecated model (e.g. `gemini-2.5-flash-lite`); switch to `gemini-3.5-*` or `3.1-pro` |
+| `gcloud projects create` says prohibited words | Project ID contains a reserved word; pick another name |
+| Developer Program credits not applied | Credits **follow the account, not the project**: `gcloud billing projects link` the new project to the billing account holding the credits |
 
-更多细节见 [`references/tools.md`](skills/google-agent-stack/references/tools.md)。
+More detail in [`references/tools.md`](skills/google-agent-stack/references/tools.md).
 
 ## Roadmap
 
-- [ ] **ZCode 插件形态**：把技能打包为 ZCode 插件，随插件分发 MCP 定义与脚本
-- [ ] **Web 控制台**：配合技能的本地控制台页面——可视化体检结果、密钥填写、各 Agent 同步状态、Flow 点数与赠额余量一览
-- [ ] 更多 Agent 目标（OpenCode、Qoder 等）
+- [ ] **ZCode plugin**: package the skill as a ZCode plugin, shipping MCP definitions and scripts with it
+- [ ] **Web console**: a local console page alongside the skill — visual health check, key entry, per-agent sync status, Flow credit and cloud-credit balances at a glance
+- [ ] More agent targets (OpenCode, Qoder, etc.)
 
 ## Layout
 
 ```
 google-agent-stack/
-├── README.md            # 中文文档（本文件）
-├── README.en.md         # English docs
+├── README.md            # English docs (this file)
+├── README.zh.md         # Chinese docs
 ├── LICENSE              # MIT
 └── skills/google-agent-stack/
-    ├── SKILL.md         # 技能入口与路由
+    ├── SKILL.md         # skill entrypoint and routing
     ├── scripts/         # doctor.py / install.py / sync.py
-    ├── references/      # tools.md（工具与坑位）/ cookbook.md（命令与流水线）
+    ├── references/      # tools.md (tools & pitfalls) / cookbook.md (commands & pipelines)
     └── assets/
 ```
 
 ## Security
 
-仓库不包含任何真实凭据。安装脚本只写入占位符；`secrets.env` 创建为 `0600` 且不应提交。skills.sh 会对公开仓库做安全扫描，提交前请勿加入 token、cookie 或账号数据。
+No real credentials are stored in this repository. The installer writes placeholders only; `secrets.env` is created `0600` and must not be committed. skills.sh scans public repos for secrets — never commit tokens, cookies, or account data.
 
 ## License
 

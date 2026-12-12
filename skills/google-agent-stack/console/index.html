@@ -3,577 +3,182 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Google Agent Stack · 控制台原型</title>
+<title>Google Agent Stack · 控制台</title>
 <style>
   :root {
-    --bg: #f5f6f8;
-    --panel: #ffffff;
-    --text: #1f2328;
-    --muted: #6b7280;
-    --border: #e5e7eb;
-    --accent: #2563eb;
-    --accent-soft: #eff6ff;
-    --green: #16a34a;
-    --green-soft: #ecfdf5;
-    --amber: #d97706;
-    --amber-soft: #fffbeb;
-    --red: #dc2626;
-    --red-soft: #fef2f2;
+    --bg: #f5f6f8; --panel: #ffffff; --text: #1f2328; --muted: #6b7280;
+    --border: #e5e7eb; --accent: #2563eb; --accent-soft: #eff6ff;
+    --green: #16a34a; --green-soft: #ecfdf5; --amber: #d97706; --amber-soft: #fffbeb;
     --shadow: 0 1px 2px rgba(16,24,40,.04), 0 8px 24px rgba(16,24,40,.05);
   }
   * { box-sizing: border-box; }
   body {
-    margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif;
     background: var(--bg); color: var(--text); font-size: 14px; line-height: 1.5;
   }
-  .app { display: flex; min-height: 100vh; }
-  .sidebar {
-    width: 248px; flex: none; background: var(--panel); border-right: 1px solid var(--border);
-    display: flex; flex-direction: column; padding: 20px 14px; position: sticky; top: 0; height: 100vh;
+  .wrap { max-width: 960px; margin: 0 auto; padding: 28px 22px 60px; }
+  header { display: flex; align-items: center; gap: 12px; margin-bottom: 22px; }
+  .mark-logo {
+    width: 38px; height: 38px; border-radius: 11px; background: linear-gradient(135deg,#4285f4,#34a853);
+    color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 17px;
   }
-  .brand { display: flex; align-items: center; gap: 10px; padding: 0 8px 18px; }
-  .brand-mark {
-    width: 34px; height: 34px; border-radius: 10px; background: linear-gradient(135deg,#4285f4,#34a853);
-    color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 15px;
-  }
-  .brand-name { font-weight: 650; font-size: 15px; }
-  .brand-sub { color: var(--muted); font-size: 11px; }
-  .nav { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
-  .nav button {
-    border: 0; background: transparent; text-align: left; padding: 10px 12px; border-radius: 9px;
-    color: var(--muted); cursor: pointer; font-size: 14px; display: flex; align-items: center; gap: 10px;
-  }
-  .nav button:hover { background: #f9fafb; color: var(--text); }
-  .nav button.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
-  .nav .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; opacity: .7; }
-  .side-foot { margin-top: auto; padding: 12px 8px 0; border-top: 1px solid var(--border); color: var(--muted); font-size: 12px; }
-  .side-foot strong { color: var(--text); }
-
-  .main { flex: 1; min-width: 0; }
-  .topbar {
-    height: 64px; background: var(--panel); border-bottom: 1px solid var(--border);
-    display: flex; align-items: center; justify-content: space-between; padding: 0 28px; position: sticky; top: 0; z-index: 5;
-  }
-  .topbar h1 { margin: 0; font-size: 18px; font-weight: 650; }
-  .topbar .sub { color: var(--muted); font-size: 12px; margin-top: 1px; }
-  .top-actions { display: flex; align-items: center; gap: 10px; }
+  h1 { margin: 0; font-size: 19px; }
+  .sub { color: var(--muted); font-size: 12px; }
   .badge {
-    display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px;
-    background: var(--green-soft); color: var(--green); font-size: 12px; font-weight: 600;
+    margin-left: auto; display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px;
+    border-radius: 999px; background: var(--amber-soft); color: var(--amber);
+    font-size: 12px; font-weight: 600; white-space: nowrap;
   }
-  .badge.warn { background: var(--amber-soft); color: var(--amber); }
+  .badge.live { background: var(--green-soft); color: var(--green); }
 
-  .content { padding: 26px 28px 60px; max-width: 1180px; }
-  .view { display: none; }
-  .view.active { display: block; }
-  .view-head { margin-bottom: 18px; }
-  .view-head h2 { margin: 0 0 4px; font-size: 20px; }
-  .view-head p { margin: 0; color: var(--muted); }
-
-  .grid { display: grid; gap: 16px; }
-  .grid-4 { grid-template-columns: repeat(4, minmax(0,1fr)); }
-  .grid-3 { grid-template-columns: repeat(3, minmax(0,1fr)); }
-  .grid-2 { grid-template-columns: repeat(2, minmax(0,1fr)); }
-  @media (max-width: 980px) { .grid-4,.grid-3,.grid-2 { grid-template-columns: 1fr 1fr; } }
-  @media (max-width: 640px) { .grid-4,.grid-3,.grid-2 { grid-template-columns: 1fr; } .sidebar { display:none; } .content{padding:18px;} }
-
-  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 18px; box-shadow: var(--shadow); transition: box-shadow .2s, transform .2s; }
-  .card:hover { box-shadow: 0 2px 4px rgba(16,24,40,.05), 0 12px 32px rgba(16,24,40,.09); }
-  .card h3 { margin: 0 0 12px; font-size: 15px; font-weight: 650; }
-  .stat .num { font-size: 28px; font-weight: 700; letter-spacing: -.5px; }
+  .stats { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 14px; margin-bottom: 18px; }
+  @media (max-width: 700px) { .stats { grid-template-columns: 1fr 1fr; } }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+    padding: 16px 18px; box-shadow: var(--shadow); }
+  .stat .num { font-size: 26px; font-weight: 700; letter-spacing: -.5px; }
   .stat .label { color: var(--muted); font-size: 12px; margin-top: 2px; }
-  .stat .foot { font-size: 12px; margin-top: 10px; }
-  .up { color: var(--green); } .down { color: var(--red); } .wait { color: var(--amber); }
+  .stat .foot { font-size: 12px; margin-top: 8px; color: var(--amber); }
+  .stat .foot.up { color: var(--green); }
 
-  .btn {
-    border: 1px solid var(--border); background: #fff; color: var(--text); border-radius: 9px;
-    padding: 8px 14px; cursor: pointer; font-size: 13px; font-weight: 550;
-  }
-  .btn:hover { border-color: #cbd5e1; background: #fafafa; }
-  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-  .btn.primary:hover { background: #1d4ed8; }
-  .btn.ghost { border-color: transparent; background: transparent; color: var(--accent); padding: 6px 8px; }
-  .btn.danger { color: var(--red); border-color: #fecaca; background: var(--red-soft); }
-  .btn:disabled { opacity: .5; cursor: not-allowed; }
-
-  .list { display: flex; flex-direction: column; }
-  .row { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--border); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 700px) { .grid2 { grid-template-columns: 1fr; } }
+  .card h3 { margin: 0 0 12px; font-size: 15px; }
+  .row { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--border); }
   .row:last-child { border-bottom: 0; }
   .row .grow { flex: 1; min-width: 0; }
-  .row .title { font-weight: 600; }
-  .row .desc { color: var(--muted); font-size: 12px; margin-top: 2px; }
-  .status { font-size: 12px; padding: 3px 9px; border-radius: 999px; font-weight: 600; white-space: nowrap; }
-  .status.ok { background: var(--green-soft); color: var(--green); }
-  .status.todo { background: var(--amber-soft); color: var(--amber); }
-  .status.off { background: var(--red-soft); color: var(--red); }
-  .mark { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; flex: none; }
+  .row .title { font-weight: 600; font-size: 13px; }
+  .row .desc { color: var(--muted); font-size: 12px; margin-top: 1px; word-break: break-all; }
+  .mark { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center;
+    font-size: 11px; font-weight: 700; flex: none; }
   .mark.ok { background: var(--green-soft); color: var(--green); }
   .mark.todo { background: var(--amber-soft); color: var(--amber); }
 
-  .tool-card { display: flex; flex-direction: column; gap: 12px; }
-  .tool-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
-  .tool-name { font-weight: 650; }
-  .tool-role { color: var(--muted); font-size: 12px; margin-top: 3px; }
-  .tool-meta { font-size: 12px; color: var(--muted); border-top: 1px dashed var(--border); padding-top: 10px; }
-  .tool-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .panel { margin-top: 18px; }
+  .panel summary { cursor: pointer; font-size: 13px; color: var(--muted); user-select: none; }
   .code {
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; background: #f8fafc;
-    border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; color: #334155; overflow-x: auto;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px;
+    background: #f8fafc; border: 1px solid var(--border); border-radius: 10px;
+    padding: 12px 14px; color: #334155; white-space: pre-wrap; margin-top: 10px;
   }
-  .note { background: var(--amber-soft); border: 1px solid #fde68a; color: #92400e; border-radius: 10px; padding: 12px 14px; font-size: 13px; }
-
-  .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
-  .field label { font-weight: 600; font-size: 13px; }
-  .field input {
-    border: 1px solid var(--border); border-radius: 9px; padding: 10px 12px; font-size: 14px; outline: none;
-  }
-  .field input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
-  .field .hint { color: var(--muted); font-size: 12px; }
-
-  .agent-card { display: flex; align-items: center; gap: 12px; }
-  .agent-logo {
-    width: 36px; height: 36px; border-radius: 9px; background: #f1f5f9; color: #475569;
-    display: grid; place-items: center; font-weight: 700; font-size: 12px; flex: none;
-  }
-  .switch { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-size: 13px; }
-  .switch input { display: none; }
-  .switch .track { width: 38px; height: 22px; border-radius: 999px; background: #cbd5e1; position: relative; transition: .2s; }
-  .switch .track::after { content:""; position:absolute; width:16px; height:16px; border-radius:50%; background:#fff; left:3px; top:3px; transition:.2s; }
-  .switch input:checked + .track { background: var(--accent); }
-  .switch input:checked + .track::after { transform: translateX(16px); }
-
-  .step { display: flex; gap: 10px; padding: 8px 0; align-items: flex-start; }
-  .step-num { width: 22px; height: 22px; border-radius: 6px; background: var(--accent-soft); color: var(--accent); display:grid; place-items:center; font-size:12px; font-weight:700; flex:none; }
-  .step-text { font-size: 13px; }
-
-  .toast {
-    position: fixed; right: 24px; bottom: 24px; background: #111827; color: #fff; padding: 12px 16px;
-    border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,.2); font-size: 13px; z-index: 50;
-    transform: translateY(20px); opacity: 0; pointer-events: none; transition: .25s;
-  }
-  .toast.show { transform: translateY(0); opacity: 1; }
-  .modal {
-    position: fixed; inset: 0; background: rgba(15,23,42,.45); display: grid; place-items: center; z-index: 40; padding: 20px;
-  }
-  .modal.hidden { display: none; }
-  .modal-box { background: #fff; border-radius: 14px; width: min(680px,100%); max-height: 80vh; overflow: hidden; display:flex; flex-direction:column; }
-  .modal-head { padding: 16px 20px; border-bottom: 1px solid var(--border); display:flex; justify-content:space-between; align-items:center; }
-  .modal-head h3 { margin:0; font-size:16px; }
-  .modal-body { padding: 16px 20px; overflow:auto; }
-  .log { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size:12px; background:#0f172a; color:#e2e8f0; border-radius:10px; padding:14px; min-height:180px; }
-  .log div { margin-bottom: 4px; }
-  .log .ok { color:#86efac; } .log .wait { color:#fcd34d; } .log .cmd { color:#93c5fd; }
+  .note { background: var(--accent-soft); border: 1px solid #bfdbfe; color: #1e40af;
+    border-radius: 12px; padding: 14px 16px; font-size: 13px; margin-top: 18px; }
+  .note strong { display: block; margin-bottom: 4px; }
 </style>
 </head>
 <body>
-<div class="app">
-  <aside class="sidebar">
-    <div class="brand">
-      <div class="brand-mark">G</div>
-      <div><div class="brand-name">Google Agent Stack</div><div class="brand-sub">本地控制台 · 原型</div></div>
-    </div>
-    <nav class="nav" id="nav">
-      <button class="active" data-view="overview"><span class="dot"></span>总览</button>
-      <button data-view="tools"><span class="dot"></span>工具管理</button>
-      <button data-view="secrets"><span class="dot"></span>密钥配置</button>
-      <button data-view="agents"><span class="dot"></span>Agent 同步</button>
-      <button data-view="workflows"><span class="dot"></span>工作流</button>
-      <button data-view="settings"><span class="dot"></span>设置</button>
-    </nav>
-    <div class="side-foot"><strong>本地模式</strong><br>密钥只写本机，不上传云端。</div>
-  </aside>
+<div class="wrap">
+  <header>
+    <div class="mark-logo">G</div>
+    <div><h1>Google Agent Stack</h1><div class="sub">本地控制台 · 状态自检 · 引导</div></div>
+    <span class="badge" id="modeBadge">● 连接中…</span>
+  </header>
 
-  <main class="main">
-    <header class="topbar">
-      <div><h1 id="pageTitle">控制台总览</h1><div class="sub">本机工具链状态与快捷操作</div></div>
-      <div class="top-actions">
-        <span class="badge" id="modeBadge">● 本地模式</span>
-        <button class="btn" onclick="runDoctor()">运行体检</button>
-        <button class="btn primary" onclick="runInstall()">一键修复安装</button>
-      </div>
-    </header>
-
-    <div class="content">
-      <!-- 总览 -->
-      <section class="view active" id="view-overview">
-        <div class="view-head"><h2>总览</h2><p>一眼看清这套工具链装到哪一步了。</p></div>
-        <div class="grid grid-4" style="margin-bottom:16px">
-          <div class="card stat"><div class="num" id="statTools">6<span style="font-size:15px;color:var(--muted)">/7</span></div><div class="label">已安装工具</div><div class="foot up">● 核心 CLI 已就绪</div></div>
-          <div class="card stat"><div class="num" id="statAgents">7<span style="font-size:15px;color:var(--muted)">/7</span></div><div class="label">Agent 已接入</div><div class="foot up">● MCP 定义一致</div></div>
-          <div class="card stat"><div class="num" id="statSecrets">0<span style="font-size:15px;color:var(--muted)">/3</span></div><div class="label">密钥已填写</div><div class="foot wait" id="statSecretsFoot">● 还有 3 项待填</div></div>
-          <div class="card stat"><div class="num">1050<span style="font-size:15px;color:var(--muted)"> pts</span></div><div class="label">Flow 点数余额</div><div class="foot up">● 赠额已绑 h3-billing</div></div>
-        </div>
-        <div class="grid grid-2">
-          <div class="card">
-            <h3>环境体检</h3>
-            <div class="list" id="healthList"></div>
-          </div>
-          <div class="card">
-            <h3>下一步</h3>
-            <div class="list" id="todoList"></div>
-            <div style="margin-top:14px"><button class="btn primary" onclick="go('secrets')">去填密钥</button></div>
-          </div>
-        </div>
-        <div class="card" style="margin-top:16px">
-          <h3>最近命令</h3>
-          <div class="code">python3 ~/.config/google-agent-stack/sync.py
-gws auth login -s drive,gmail,sheets
-gflow auth login --browser chrome
-colab usage</div>
-        </div>
-      </section>
-
-      <!-- 工具管理 -->
-      <section class="view" id="view-tools">
-        <div class="view-head"><h2>工具管理</h2><p>7 项能力统一安装与状态管理。</p></div>
-        <div class="grid grid-3" id="toolsGrid"></div>
-      </section>
-
-      <!-- 密钥配置 -->
-      <section class="view" id="view-secrets">
-        <div class="view-head"><h2>密钥配置</h2><p>只写入本机 <code>~/.config/google-agent-stack/secrets.env</code>。</p></div>
-        <div class="grid grid-2">
-          <div class="card">
-            <h3>填入真实值</h3>
-            <div class="note" style="margin-bottom:16px">不要复用第三方代理 key。gemini-mcp 只接受 Google AI Studio 签发的 key；OAuth 客户端需为 Desktop app 类型。</div>
-            <div class="field"><label>GEMINI_API_KEY</label><input id="keyGemini" type="password" placeholder="AI Studio key（AQ. / AIza）"><div class="hint">获取：aistudio.google.com/app/apikey</div></div>
-            <div class="field"><label>GOOGLE_CLIENT_ID</label><input id="keyClient" type="password" placeholder="OAuth 2.0 Client ID"><div class="hint">Google Cloud Console → Credentials</div></div>
-            <div class="field"><label>GOOGLE_CLIENT_SECRET</label><input id="keySecret" type="password" placeholder="OAuth 2.0 Client Secret"><div class="hint">与 Client ID 同属一个 Desktop app 客户端</div></div>
-            <button class="btn primary" onclick="saveSecrets()">保存到本机</button>
-          </div>
-          <div class="card">
-            <h3>保存后会发生什么</h3>
-            <div class="list">
-              <div class="row"><span class="mark ok">1</span><div class="grow"><div class="title">写入 secrets.env</div><div class="desc">文件权限设为 600，不进任何 Agent 配置</div></div></div>
-              <div class="row"><span class="mark ok">2</span><div class="grow"><div class="title">包装脚本注入环境变量</div><div class="desc">四个 bin/ 脚本启动时读取密钥</div></div></div>
-              <div class="row"><span class="mark ok">3</span><div class="grow"><div class="title">重启各 Agent 生效</div><div class="desc">不需要重新运行 sync.py</div></div></div>
-              <div class="row"><span class="mark todo">4</span><div class="grow"><div class="title">浏览器授权仍要本人完成</div><div class="desc">Flow / Colab / Workspace OAuth 同意页</div></div></div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- Agent 同步 -->
-      <section class="view" id="view-agents">
-        <div class="view-head"><h2>Agent 同步</h2><p>一份 servers.json，分发到所有已安装 Agent。</p></div>
-        <div class="card" style="margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;gap:12px">
-          <div><strong>统一配置</strong><div style="color:var(--muted);font-size:12px">~/.config/google-agent-stack/servers.json · 4 个 MCP server</div></div>
-          <button class="btn primary" onclick="syncAgents()">同步全部</button>
-        </div>
-        <div class="grid grid-3" id="agentsGrid"></div>
-      </section>
-
-      <!-- 工作流 -->
-      <section class="view" id="view-workflows">
-        <div class="view-head"><h2>工作流</h2><p>把多个工具串成一句话任务。</p></div>
-        <div class="grid grid-2">
-          <div class="card">
-            <div class="tool-top"><div><div class="tool-name">内容创作一条龙</div><div class="tool-role">gemini-mcp + gflow-cli + google-workspace</div></div><span class="status todo">需 Flow 点数</span></div>
-            <div style="margin:12px 0">
-              <div class="step"><div class="step-num">1</div><div class="step-text">联网搜集资料并结合本地文档，出脚本与封面提示词</div></div>
-              <div class="step"><div class="step-num">2</div><div class="step-text">Nano Banana 生成 3 张 16:9 封面候选</div></div>
-              <div class="step"><div class="step-num">3</div><div class="step-text">确认点数后 Veo 出分镜视频</div></div>
-              <div class="step"><div class="step-num">4</div><div class="step-text">脚本写入 Drive，并在日历建提醒</div></div>
-            </div>
-            <button class="btn primary" onclick="runWorkflow('content')">模拟运行</button>
-          </div>
-          <div class="card">
-            <div class="tool-top"><div><div class="tool-name">数据分析与自动关机</div><div class="tool-role">gws + Colab CLI</div></div><span class="status ok">可运行</span></div>
-            <div style="margin:12px 0">
-              <div class="step"><div class="step-num">1</div><div class="step-text">从 Drive 拉取最新数据文件到当前目录</div></div>
-              <div class="step"><div class="step-num">2</div><div class="step-text">启动 Colab T4，验证显卡并运行脚本</div></div>
-              <div class="step"><div class="step-num">3</div><div class="step-text">下载图表与权重，上传摘要回 Drive</div></div>
-              <div class="step"><div class="step-num">4</div><div class="step-text">立即释放 Colab 运行时并回报状态</div></div>
-            </div>
-            <button class="btn primary" onclick="runWorkflow('data')">模拟运行</button>
-          </div>
-        </div>
-      </section>
-
-      <!-- 设置 -->
-      <section class="view" id="view-settings">
-        <div class="view-head"><h2>设置</h2><p>原型中的开关仅演示交互。</p></div>
-        <div class="grid grid-2">
-          <div class="card">
-            <h3>常规</h3>
-            <div class="row"><div class="grow"><div class="title">启动时自动体检</div><div class="desc">每次打开控制台检查工具状态</div></div><label class="switch"><input type="checkbox" checked><span class="track"></span></label></div>
-            <div class="row"><div class="grow"><div class="title">扣费前二次确认</div><div class="desc">Veo / Cloud Run / Gemini API 调用前提示</div></div><label class="switch"><input type="checkbox" checked><span class="track"></span></label></div>
-            <div class="row"><div class="grow"><div class="title">默认全局安装 skill</div><div class="desc">npx skills add 使用 -g 参数</div></div><label class="switch"><input type="checkbox"><span class="track"></span></label></div>
-          </div>
-          <div class="card">
-            <h3>安全</h3>
-            <div class="row"><div class="grow"><div class="title">gflow --no-spend</div><div class="desc">开启后不注册任何扣费/生成工具</div></div><label class="switch"><input type="checkbox" id="noSpend" checked onchange="toggleNoSpend()"><span class="track"></span></label></div>
-            <div class="note" id="spendNote" style="margin-top:12px">当前为安全模式。关闭前请确认用户同意消耗 Flow 点数。</div>
-            <div class="row" style="margin-top:16px"><div class="grow"><div class="title">重置本地配置</div><div class="desc">仅原型演示，不会真的删除文件</div></div><button class="btn danger" onclick="toast('原型：未执行任何删除')">重置</button></div>
-          </div>
-        </div>
-      </section>
-    </div>
-  </main>
-</div>
-
-<div class="toast" id="toast"></div>
-<div class="modal hidden" id="modal">
-  <div class="modal-box">
-    <div class="modal-head"><h3 id="modalTitle">执行中</h3><button class="btn ghost" onclick="closeModal()">关闭</button></div>
-    <div class="modal-body"><div class="log" id="modalLog"></div></div>
+  <div class="stats">
+    <div class="card stat"><div class="num" id="statTools">–</div><div class="label">工具就绪</div><div class="foot" id="footTools">检测中…</div></div>
+    <div class="card stat"><div class="num" id="statAuth">–</div><div class="label">授权通过</div><div class="foot" id="footAuth">检测中…</div></div>
+    <div class="card stat"><div class="num" id="statSecrets">–</div><div class="label">密钥已填</div><div class="foot" id="footSecrets">检测中…</div></div>
+    <div class="card stat"><div class="num" id="statCredits">–</div><div class="label">Flow 点数</div><div class="foot" id="footCredits">检测中…</div></div>
   </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h3>环境自检（doctor.py 实测）</h3>
+      <div id="healthList"><div class="row"><div class="grow"><div class="title">正在体检…</div></div></div></div>
+    </div>
+    <div class="card">
+      <h3>下一步</h3>
+      <div id="todoList"><div class="row"><div class="grow"><div class="title">检测中…</div></div></div></div>
+    </div>
+  </div>
+
+  <div class="note">
+    <strong>这套面板只负责「看」，不负责「干」。</strong>
+    生成视频/图片、操作邮件日历云盘、跑云端脚本——直接对 agent 说一句话，对应的 skill（gflow / gws / colab / gemini）会接手执行。写操作、扣费操作永远不在本面板出现。
+  </div>
+
+  <details class="panel">
+    <summary>原始体检输出</summary>
+    <div class="code" id="rawHealth">…</div>
+  </details>
 </div>
 
 <script>
-const health = [
-  ['uv / uvx', '已安装 0.13.5', 'ok'],
-  ['Node.js', 'v22.23.4 · 满足 ≥22.12', 'ok'],
-  ['Colab CLI', 'v0.8.1', 'ok'],
-  ['gflow-cli', 'v0.117.0', 'ok'],
-  ['gws CLI', 'v0.22.5', 'ok'],
-  ['Workspace MCP', '已安装', 'ok'],
-  ['Playwright Chromium', '内核已下载', 'ok'],
-  ['Chrome', '已安装', 'ok']
-];
-const tools = [
-  ['dev', '开发者计划赠额', 'Pro $10/月 · Ultra $100/月', '网页绑定', false],
-  ['colabCli', 'Colab CLI', '云端 CPU/GPU/TPU 跑脚本', 'uv tool install google-colab-cli', true],
-  ['colabMcp', 'Colab MCP', '接管浏览器 Notebook', 'uvx git+…/colab-mcp', true],
-  ['gflow', 'gflow-cli', 'Veo 视频 / Nano Banana 出图', '默认 --no-spend', true],
-  ['gemini', 'gemini-mcp', 'Deep Research / 读文件 / TTS', '需 AI Studio Key', true],
-  ['gws', 'gws CLI', 'JSON 方式操作 Workspace', '需 OAuth client_secret.json', true],
-  ['workspaceMcp', 'Workspace MCP', '不写脚本操作邮件/日历/云盘', '需 Client ID / Secret', true]
-];
-const agents = ['Claude Code','Gemini CLI','Antigravity','Codex','Cursor','VS Code','WorkBuddy'];
-const state = { keys:0, noSpend:true, auth:{}, devBound:false };
+const $ = id => document.getElementById(id);
 
-function renderHealth(){
-  document.getElementById('healthList').innerHTML = health.map(x =>
-    `<div class="row"><span class="mark ${x[2]}">✓</span><div class="grow"><div class="title">${x[0]}</div><div class="desc">${x[1]}</div></div><span class="status ${x[2]}">就绪</span></div>`
-  ).join('');
-}
-function renderTodo(){
-  const auth = state.auth || {};
-  const items = [
-    ['填 3 个密钥到 secrets.env', state.keys>=3 ? 'ok':'todo'],
-    ['绑定 Google Developer Program 赠额（网页确认）', state.devBound ? 'ok' : 'todo'],
-    ['gws OAuth（workspace 全家桶）', auth.gws ? 'ok' : (auth.gwsChecked ? 'todo' : null)],
-    ['gflow 浏览器登录（Flow 额度）', auth.gflow ? 'ok' : (auth.gflowChecked ? 'todo' : null)],
-    ['colab OAuth（云端运行时）', auth.colab ? 'ok' : (auth.colabChecked ? 'todo' : null)]
-  ];
-  const visible = items.filter(x => x[1] !== null);
-  document.getElementById('todoList').innerHTML = visible.map(x =>
-    `<div class="row"><span class="mark ${x[1]}">${x[1]==='ok'?'✓':'!'}</span><div class="grow"><div class="title">${x[0]}</div><div class="desc">${x[1]==='ok'?'已完成 · 实测通过':'待本人操作'}</div></div></div>`
-  ).join('');
-  document.getElementById('statSecrets').innerHTML = `${state.keys}<span style="font-size:15px;color:var(--muted)">/3</span>`;
-  document.getElementById('statSecretsFoot').textContent = state.keys>=3 ? '● 密钥已配置' : `● 还有 ${3-state.keys} 项待填`;
-  // 授权全部通过时，侧栏底部也提示
-  const allAuth = items.slice(2).every(x => x[1]==='ok');
-  const foot = document.querySelector('.side-foot');
-  if (allAuth && auth.checked) foot.innerHTML = '<strong>全部就绪</strong><br>密钥与授权均实测通过，可以直接开工。';
-}
-function renderTools(live){
-  // live: {toolId: installedBool} 来自 doctor --json；缺省时用内置演示状态
-  document.getElementById('toolsGrid').innerHTML = tools.map(t=>{
-    const installed = live ? !!live[t[0]] : t[4];
-    const st = installed ? ['ok','已安装'] : ['todo','待配置'];
-    return `<div class="card tool-card"><div class="tool-top"><div><div class="tool-name">${t[1]}</div><div class="tool-role">${t[2]}</div></div><span class="status ${st[0]}">${st[1]}</span></div>
-      <div class="tool-meta">${t[3]}</div>
-      <div class="tool-actions"><button class="btn" onclick="toolAction('${t[0]}')">${installed?'查看':'配置'}</button>${t[0]==='gflow'?`<button class="btn" onclick="go('settings')">安全开关</button>`:''}</div></div>`;
-  }).join('');
-}
-function renderAgents(live){
-  // live: [{name, ok, detail}] 来自 doctor --json；缺省时全部显示为已同步（演示）
-  const rows = live
-    ? live.map(a => `<div class="card agent-card"><div class="agent-logo">${a.name.slice(0,2).toUpperCase()}</div><div class="grow"><div class="title">${a.name}</div><div class="desc">${a.detail || ''}</div></div><span class="status ${a.ok?'ok':'off'}">${a.ok?'已同步':'缺配置'}</span></div>`)
-    : agents.map(a =>
-    `<div class="card agent-card"><div class="agent-logo">${a.slice(0,2).toUpperCase()}</div><div class="grow"><div class="title">${a}</div><div class="desc">4 个 MCP server 已接入</div></div><span class="status ok">已同步</span></div>`);
-  document.getElementById('agentsGrid').innerHTML = rows.join('');
-}
-function go(view){
-  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
-  document.getElementById('view-'+view).classList.add('active');
-  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===view));
-  const titles={overview:'控制台总览',tools:'工具管理',secrets:'密钥配置',agents:'Agent 同步',workflows:'工作流',settings:'设置'};
-  document.getElementById('pageTitle').textContent=titles[view];
-}
-document.getElementById('nav').addEventListener('click',e=>{
-  const b=e.target.closest('button'); if(b) go(b.dataset.view);
-});
-let toastTimer;
-function toast(msg){
-  const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show');
-  clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('show'),2600);
-}
-function openModal(title, lines, delay=180){
-  document.getElementById('modalTitle').textContent=title;
-  const log=document.getElementById('modalLog'); log.innerHTML='';
-  document.getElementById('modal').classList.remove('hidden');
-  let i=0;
-  const timer=setInterval(()=>{
-    if(i>=lines.length){clearInterval(timer); return;}
-    const [cls,text]=lines[i++]; const d=document.createElement('div'); d.className=cls; d.textContent=text; log.appendChild(d);
-    log.scrollTop=log.scrollHeight;
-  },delay);
-}
-function closeModal(){ document.getElementById('modal').classList.add('hidden'); }
-document.getElementById('modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
-async function runDoctor(){
-  openModal('环境体检（真实执行 doctor.py）', [['wait','正在运行 python3 scripts/doctor.py ...']]);
-  const log = document.getElementById('modalLog');
+async function load() {
+  const setBadge = live => { const b = $('modeBadge'); b.textContent = live ? '● 本机实况' : '● 离线'; b.classList.toggle('live', live); };
+
   try {
-    const d = await (await fetch('/api/health', {signal: AbortSignal.timeout(120000)})).json();
-    const lines = (d.output || '').split('\n').filter(Boolean);
-    log.innerHTML = '';
-    for (const [i, line] of lines.entries()) {
-      const cls = line.includes('[MISS]') || line.includes('[WARN]') ? 'wait'
-                : line.startsWith('==') || line.startsWith('Google Agent Stack') ? 'cmd' : 'ok';
-      await new Promise(r => setTimeout(r, Math.min(6000 / Math.max(lines.length,1), 120)));
-      const div = document.createElement('div');
-      div.className = cls; div.textContent = line;
-      log.appendChild(div); log.scrollTop = log.scrollHeight;
+    const st = await (await fetch('/api/status', {signal: AbortSignal.timeout(20000)})).json();
+    const d = st && st.data;
+    if (d) {
+      const bins = d.bins || [];
+      $('statTools').textContent = `${bins.filter(b => b.ok).length}/${bins.length}`;
+      const okAll = bins.every(b => b.ok);
+      $('footTools').textContent = okAll ? '● 全部就绪' : '● 有缺失，见下方体检';
+      $('footTools').className = 'foot' + (okAll ? ' up' : '');
     }
-  } catch(e) {
-    const div = document.createElement('div'); div.className = 'wait';
-    div.textContent = '读取失败（静态托管模式没有本地 API）:' + e;
-    log.appendChild(div);
-  }
-}
-function runInstall(){
-  openModal('一键修复安装', [
-    ['cmd','$ python3 scripts/install.py'],
-    ['','== Packages =='],
-    ['ok','uv tool install google-colab-cli ... OK'],
-    ['ok','uv tool install gflow-cli ... OK'],
-    ['ok','npm install -g @googleworkspace/cli @aaronsb/google-workspace-mcp ... OK'],
-    ['','== Agent sync =='],
-    ['ok','Claude Code / Gemini CLI / Antigravity / Codex / Cursor / VS Code / WorkBuddy ... OK'],
-    ['ok','安装完成。剩余：填密钥、浏览器授权、重启 Agent。']
-  ]);
-  toast('安装流程已模拟完成');
-}
-function toolAction(id){
-  const t=tools.find(x=>x[0]===id);
-  openModal(t[1], [['cmd','$ '+t[3]], ['ok','该工具当前状态：'+(t[4]?'已安装':'待配置')], ['wait','原型演示，不执行真实命令。']], 260);
-}
-function saveSecrets(){
-  let n=0; ['keyGemini','keyClient','keySecret'].forEach(id=>{ if(document.getElementById(id).value.trim()) n++; });
-  state.keys=n; renderTodo(); toast(n===3?'已保存到本机 secrets.env（模拟）':`已保存 ${n}/3 项，仍缺 ${3-n} 项`);
-}
-function syncAgents(){
-  const lines=[['cmd','$ python3 ~/.config/google-agent-stack/sync.py']];
-  agents.forEach(a=>lines.push(['ok',`OK  ${a}: 4 个 server 已写入`]));
-  lines.push(['ok','DONE · 各 Agent 重启后生效']);
-  openModal('同步到所有 Agent', lines, 120);
-  toast('同步完成（模拟）');
-}
-function runWorkflow(kind){
-  if(kind==='content'){
-    openModal('内容创作一条龙', [
-      ['cmd','$ gemini.search_grounded · gflow.generate_image · gflow.start_video · gws.write'],
-      ['wait','1/4 搜集资料并生成脚本与封面提示词 ...'],
-      ['ok','2/4 Nano Banana 生成 3 张封面候选'],
-      ['wait','3/4 等待用户确认点数（原型跳过实际扣费）'],
-      ['ok','4/4 写入 Drive 并创建日历提醒']
-    ]);
-  }else{
-    openModal('数据分析与自动关机', [
-      ['cmd','$ gws drive → colab run --gpu T4 → gws drive'],
-      ['ok','1/4 从 Drive 拉取最新文件'],
-      ['ok','2/4 Colab T4 已启动，显卡验证通过'],
-      ['ok','3/4 结果图表与权重已下载，摘要已回传'],
-      ['ok','4/4 Colab 运行时已释放']
-    ]);
-  }
-  toast('工作流已模拟运行');
-}
-function toggleNoSpend(){
-  state.noSpend=document.getElementById('noSpend').checked;
-  document.getElementById('spendNote').textContent = state.noSpend
-    ? '当前为安全模式。关闭前请确认用户同意消耗 Flow 点数。'
-    : '已解除安全限制：生成工具将注册，调用可能消耗 Flow 点数。';
-  toast(state.noSpend?'已开启 --no-spend 安全模式':'已解除 --no-spend，请谨慎使用');
-}
-// 数据模式：本地 console.py 提供 /api 时用真实数据；连不上（iframe 静态托管）保持内置演示数据
-async function loadLive(){
+  } catch(e) {}
+
   try {
-    // 结构化状态：工具卡片 / Agent 卡片 / 总览统计全部来自 doctor --json
-    try {
-      const st = await (await fetch('/api/status', {signal: AbortSignal.timeout(20000)})).json();
-      const d = st && st.data;
-      if (d) {
-        const bins = d.bins || [], cfgs = d.config || [], ags = d.agents || [];
-        const bin = n => (bins.find(b => b.name === n) || {}).ok;
-        const cfg = n => (cfgs.find(c => c.name === n) || {}).ok;
-        const n = document.getElementById('statTools');
-        const okBins = bins.filter(b => b.ok).length;
-        n.innerHTML = `${okBins}<span style="font-size:15px;color:var(--muted)">/${bins.length}</span>`;
-        const aEl = document.getElementById('statAgents');
-        const okAg = ags.filter(x => x.ok).length;
-        aEl.innerHTML = `${okAg}<span style="font-size:15px;color:var(--muted)">/${ags.length}</span>`;
-        renderTools({
-          dev: (d.auth || []).some(x => x.name === 'gcloud' && x.ok),
-          colabCli: bin('colab'),
-          colabMcp: cfg('bin/colab-mcp'),
-          gflow: bin('gflow'),
-          gemini: cfg('bin/gemini-mcp'),
-          gws: bin('gws'),
-          workspaceMcp: cfg('bin/google-workspace-mcp')
-        });
-        renderAgents(ags.map(a => ({name: a.name, ok: a.ok, detail: a.detail})));
-      }
-    } catch(e) {}
-    const h = await fetch('/api/health', {signal: AbortSignal.timeout(3000)});
-    if (!h.ok) return;
-    const d = await h.json();
-    if (d.returncode !== 0 && !d.output) return;
-    document.getElementById('modeBadge').textContent = '● 本机实况';
-    const box = document.getElementById('healthList');
-    box.innerHTML = (d.output||'').split('\n').filter(l=>l.startsWith('[')).map(l=>{
+    const h = await (await fetch('/api/health', {signal: AbortSignal.timeout(30000)})).json();
+    const lines = (h.output || '').split('\n');
+    setBadge(true);
+    $('rawHealth').textContent = (h.output || '').trim();
+    $('healthList').innerHTML = lines.filter(l => l.startsWith('[')).map(l => {
       const ok = l.includes('[ OK ]');
       const name = l.replace(/^\[[^\]]*\]\s*/, '').split(':')[0].trim();
       const detail = l.split(':').slice(1).join(':').trim();
       const cls = ok ? 'ok' : 'todo';
-      return `<div class="row"><span class="mark ${cls}">${ok?'✓':'!'}</span><div class="grow"><div class="title">${name}</div><div class="desc">${detail}</div></div><span class="status ${cls}">${ok?'就绪':'待处理'}</span></div>`;
+      return `<div class="row"><span class="mark ${cls}">${ok?'✓':'!'}</span><div class="grow"><div class="title">${name}</div><div class="desc">${detail}</div></div></div>`;
     }).join('');
-    try {
-      const c = await (await fetch('/api/credits', {signal: AbortSignal.timeout(3000)})).json();
-      const m = (c.output||'').match(/Credits:\s*(\d+)/);
-      if (m) {
-        document.querySelector('.card.stat .num').innerHTML = `${m[1]}<span style="font-size:15px;color:var(--muted)"> pts</span>`;
-        const foot = document.querySelector('.card.stat .foot');
-        foot.textContent = '● 实时读取 gflow';
-        foot.className = 'foot up';
-      }
-    } catch(e){}
-    try {
-      const s = await (await fetch('/api/secrets', {signal: AbortSignal.timeout(3000)})).json();
-      applySecrets(s);
-    } catch(e){}
-    try {
-      const a = await (await fetch('/api/auth', {signal: AbortSignal.timeout(45000)})).json();
-      state.auth = {gws: !!a.gws, gflow: !!a.gflow, colab: !!a.colab, gwsChecked:true, gflowChecked:true, colabChecked:true, checked:true};
-      renderTodo();
-    } catch(e){}
-  } catch(e) { /* 静态托管模式：保留演示数据 */ }
-}
-// 用真实 secrets.env 字段状态刷新总览统计、待办列表和密钥页标记（不显示任何值）
-function applySecrets(s){
-  state.keys = s.filled || 0;
-  renderTodo();
-  const names = {GEMINI_API_KEY:'keyGemini', GOOGLE_CLIENT_ID:'keyClient', GOOGLE_CLIENT_SECRET:'keySecret'};
-  for (const [field, id] of Object.entries(names)) {
-    const input = document.getElementById(id);
-    if (!input) continue;
-    const hint = input.parentElement.querySelector('.hint');
-    const ok = s.fields && s.fields[field];
-    if (hint) {
-      hint.textContent = ok ? '✓ 已填写（值不回显）' : hint.dataset.orig || hint.textContent;
-      if (ok) hint.style.color = 'var(--green)';
-    }
-    if (ok) input.placeholder = '已配置（内容隐藏）';
+  } catch(e) {
+    setBadge(false);
+    $('healthList').innerHTML = '<div class="row"><span class="mark todo">!</span><div class="grow"><div class="title">连不上本机接口</div><div class="desc">请通过 /gas-console 启动控制台</div></div></div>';
+    return;
   }
-  // 待办：密钥项已全部填好时标记完成
-  state.secretsDone = (s.filled === s.total);
+
+  try {
+    const a = await (await fetch('/api/auth', {signal: AbortSignal.timeout(45000)})).json();
+    const items = [['gws OAuth（Workspace）', !!a.gws], ['gflow 登录（Flow）', !!a.gflow], ['colab OAuth（云端）', !!a.colab]];
+    $('statAuth').textContent = `${items.filter(x=>x[1]).length}/3`;
+    $('footAuth').textContent = items.every(x=>x[1]) ? '● 三项全通' : '● 有待授权';
+    $('footAuth').className = 'foot' + (items.every(x=>x[1]) ? ' up' : '');
+    renderTodo(items, null);
+  } catch(e) { renderTodo(null, null); }
+
+  try {
+    const s = await (await fetch('/api/secrets', {signal: AbortSignal.timeout(3000)})).json();
+    $('statSecrets').textContent = `${s.filled}/${s.total}`;
+    $('footSecrets').textContent = s.filled === s.total ? '● 已配置' : '● 待填写';
+    $('footSecrets').className = 'foot' + (s.filled === s.total ? ' up' : '');
+  } catch(e) {}
+
+  try {
+    const c = await (await fetch('/api/credits', {signal: AbortSignal.timeout(3000)})).json();
+    const m = (c.output || '').match(/Credits:\s*(\d+)/);
+    if (m) { $('statCredits').textContent = m[1]; $('footCredits').textContent = '● 实时读取 gflow'; }
+  } catch(e) {}
 }
-renderHealth(); renderTodo(); renderTools(); renderAgents(); loadLive();
+
+function renderTodo(auth, secretsDone) {
+  const rows = [];
+  if (auth === null) {
+    rows.push(['待确认（接口不可达）', false]);
+  } else {
+    auth.forEach(([name, ok]) => rows.push([name, ok]));
+    // 授权全通后引导用户去干活
+    if (auth.every(x => x[1])) {
+      rows.push(['✅ 全部就绪 — 直接对 agent 说要做什么即可，skill 接手', true]);
+    } else {
+      rows.push(['未通过的项：在终端执行 gws auth login / gflow auth login / colab auth（须本人完成）', false]);
+    }
+  }
+  $('todoList').innerHTML = rows.map(([t, ok]) =>
+    `<div class="row"><span class="mark ${ok?'ok':'todo'}">${ok?'✓':'!'}</span><div class="grow"><div class="title">${t}</div></div></div>`).join('');
+}
+
+load();
 </script>
 </body>
 </html>

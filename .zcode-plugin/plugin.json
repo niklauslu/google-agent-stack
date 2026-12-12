@@ -1,6 +1,6 @@
 {
   "name": "google-agent-stack",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Cross-agent Google AI Pro toolchain: install, health check, sync and operate 7 Google capabilities (credits, Colab, Flow, Gemini API, Workspace) plus a local console and MCP tools.",
   "skills": "./skills",
   "commands": "./commands",

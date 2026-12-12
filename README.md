@@ -88,11 +88,6 @@ This repository contains no real keys, only placeholders. Fill `~/.config/google
 
 More detail in [`references/tools.md`](skills/google-agent-stack/references/tools.md).
 
-## Roadmap
-
-- [ ] **ZCode plugin**: package the skill as a ZCode plugin, shipping MCP definitions and scripts with it
-- [ ] **Web console**: a local console page alongside the skill — visual health check, key entry, per-agent sync status, Flow credit and cloud-credit balances at a glance
-- [ ] More agent targets (OpenCode, Qoder, etc.)
 
 ## Layout
 

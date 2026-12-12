@@ -88,11 +88,6 @@ npx skills install          # 从 skills-lock.json 恢复项目技能
 
 更多细节见 [`references/tools.md`](skills/google-agent-stack/references/tools.md)。
 
-## Roadmap
-
-- [ ] **ZCode 插件形态**：把技能打包为 ZCode 插件，随插件分发 MCP 定义与脚本
-- [ ] **Web 控制台**：配合技能的本地控制台页面——可视化体检结果、密钥填写、各 Agent 同步状态、Flow 点数与赠额余量一览
-- [ ] 更多 Agent 目标（OpenCode、Qoder 等）
 
 ## Layout
 

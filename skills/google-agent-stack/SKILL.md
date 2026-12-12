@@ -1,6 +1,6 @@
 ---
 name: google-agent-stack
-description: Manage a local Google AI Pro toolchain (Google Developer Program credits, Colab CLI/MCP, gflow-cli, gemini-mcp, gws CLI, Google Workspace MCP, and companion agent skills): install, health-check, repair, sync across agents, and run common workflows. Use when the user asks to set up, check, fix, sync, or use these Google tools across Claude Code, Gemini CLI, Antigravity, Codex, Cursor, VS Code, or WorkBuddy.
+description: "Manage a local Google AI Pro toolchain (Google Developer Program credits, Colab CLI/MCP, gflow-cli, gemini-mcp, gws CLI, Google Workspace MCP, and companion agent skills). Use when the user asks to set up, check, fix, sync, or use these Google tools across Claude Code, Gemini CLI, Antigravity, Codex, Cursor, VS Code, or WorkBuddy."
 ---
 
 # Google Agent Stack

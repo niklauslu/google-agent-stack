@@ -61,9 +61,15 @@ def ensure_config():
 
     uvx = tool("uvx", "uvx")
     gflow = tool("gflow", "gflow")
-    gws_mcp = tool("google-workspace-mcp", ".npm-global/bin/google-workspace-mcp")
-    if gws_mcp.startswith("."):
-        gws_mcp = str(HOME / gws_mcp)
+    gws_mcp = shutil.which("google-workspace-mcp")
+    if not gws_mcp:
+        try:
+            prefix = subprocess.check_output(
+                ["npm", "config", "get", "prefix"], text=True, timeout=10
+            ).strip()
+            gws_mcp = str(Path(prefix) / "bin" / "google-workspace-mcp")
+        except Exception:
+            gws_mcp = str(HOME / ".npm-global/bin/google-workspace-mcp")
 
     wrappers = {
         "colab-mcp": f'#!/bin/sh\nexec {q(uvx)} git+https://github.com/googlecolab/colab-mcp "$@"\n',
@@ -175,8 +181,8 @@ def sync_agents():
 
 def main():
     print("Google Agent Stack bootstrap" + (" (check only)" if CHECK_ONLY else ""))
-    ensure_config()
     install_packages()
+    ensure_config()
     install_companion_skills()
     sync_agents()
     print("\nDone. Remaining: fill ~/.config/google-agent-stack/secrets.env, complete browser auth, restart agents.")

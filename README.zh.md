@@ -96,6 +96,7 @@ google-agent-stack/
 ├── README.md            # English docs
 ├── README.zh.md         # 中文文档（本文件）
 ├── LICENSE              # MIT
+├── prototypes/          # 控制台与 Buddy 应用原型（见 prototypes/README.md）
 └── skills/google-agent-stack/
     ├── SKILL.md         # 技能入口与路由
     ├── scripts/         # doctor.py / install.py / sync.py

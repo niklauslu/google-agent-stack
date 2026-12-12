@@ -96,6 +96,7 @@ google-agent-stack/
 ├── README.md            # English docs (this file)
 ├── README.zh.md         # Chinese docs
 ├── LICENSE              # MIT
+├── prototypes/          # console + Buddy app prototypes (see prototypes/README.md)
 └── skills/google-agent-stack/
     ├── SKILL.md         # skill entrypoint and routing
     ├── scripts/         # doctor.py / install.py / sync.py

@@ -70,10 +70,14 @@ Read `references/cookbook.md` for CLI commands and cross-tool pipelines. Before 
 - Do not complete Google OAuth, API key creation, or Developer Program binding on the user's behalf.
 - Do not overwrite unrelated MCP servers; the sync only touches the four managed names.
 
+## Attribution
+
+This stack assembles first-party Google/Microsoft tools **and third-party community projects** (gflow-cli by ffroliva, gemini-mcp by azmym, google-workspace-mcp by aaronsb). Each tool's upstream repository, maintainer and licence are listed in `references/tools.md` →「来源与出处」— keep that table accurate when adding or swapping tools, and credit upstream when redistributing.
+
 ## Resources
 
 - `scripts/doctor.py` — read-only health check
 - `scripts/install.py` — idempotent bootstrap/repair
 - `scripts/sync.py` — canonical config fan-out (copied to `~/.config/google-agent-stack/sync.py`)
-- `references/tools.md` — per-tool setup, auth, cost, and pitfalls
+- `references/tools.md` — per-tool setup, auth, cost, pitfalls, and upstream sources
 - `references/cookbook.md` — commands and pipelines

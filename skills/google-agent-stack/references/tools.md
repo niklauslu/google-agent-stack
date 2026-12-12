@@ -70,7 +70,23 @@ gcloud CLI（`brew install --cask google-cloud-sdk`，Homebrew 路径 `/opt/home
 - `Flow redirected to landing page` + `missing Chrome-strategy marker`：登录被打断没写完标记，重跑 `gflow auth login --browser chrome` 补写（cookie 还在，很快）。
 - `preread_flow_cookies_failed` + 重定向落地页且 auth status 显示已登录：Google 要求"确认是你本人"，CLI 无法清除，按报错里的 remediation_hint 手动带 `--user-data-dir` 开 Chrome 走一遍身份确认。
 
+## 来源与出处
+
+本套工具链组装了官方与第三方项目，出处如下（⚠️ = 第三方社区项目，非 Google 官方）：
+
+| 工具 | 上游仓库 | 出品方 | 许可证 |
+|---|---|---|---|
+| Colab CLI (`colab`) | [googlecolab/google-colab-cli](https://github.com/googlecolab/google-colab-cli) | Google Colab 官方 | 见仓库 LICENSE |
+| Colab MCP | [googlecolab/colab-mcp](https://github.com/googlecolab/colab-mcp) | Google Colab 官方 | 见仓库 LICENSE |
+| gflow-cli | [ffroliva/gflow-cli](https://github.com/ffroliva/gflow-cli)（PyPI `gflow-cli`） | ⚠️ 第三方（ffroliva，MIT，有[中文文档](https://github.com/ffroliva/gflow-cli/blob/main/README.zh-CN.md)） | MIT |
+| gemini-mcp | [azmym/gemini-mcp](https://github.com/azmym/gemini-mcp) | ⚠️ 第三方（azmym） | 见仓库 LICENSE |
+| gws CLI | [googleworkspace/cli](https://github.com/googleworkspace/cli)（npm `@googleworkspace/cli`） | Google Workspace 官方 | Apache-2.0 |
+| Google Workspace MCP | [aaronsb/google-workspace-mcp](https://github.com/aaronsb/google-workspace-mcp)（npm `@aaronsb/google-workspace-mcp`） | ⚠️ 第三方（aaronsb） | Apache-2.0 |
+| gcloud CLI | [Google Cloud SDK](https://cloud.google.com/sdk/docs/install) | Google 官方 | 专有（免费下载使用） |
+| Playwright Chromium | [microsoft/playwright](https://github.com/microsoft/playwright)（gflow 浏览器引擎依赖） | Microsoft 官方 | Apache-2.0 |
+
+**第三方依赖提示**：gflow-cli 与 gemini-mcp 由社区维护，调用 Google 服务用的是你自己的账号凭据/Key，上游若停更或有安全问题会直接影响本套链路——升级前留意其 changelog；Workspace MCP 的 OAuth 测试态 7 天过期限制也是上游行为。
+
 ## 备注
 
-- `gws` 是社区项目；Google 官方另有 `gwscli`，如需迁移可参考 `googleworkspace/cli` README 的对照表。
 - 所有 MCP server 定义只在 `servers.json`，改完运行 `sync.py`，不要逐个 Agent 手改。

@@ -4,7 +4,7 @@
     {
       "name": "google-agent-stack",
       "source": "./",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "description": "Cross-agent Google AI Pro toolchain with local console and MCP tools",
       "displayName": "Google Agent Stack",
       "displayName_i18n": {

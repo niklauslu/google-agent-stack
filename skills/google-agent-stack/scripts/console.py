@@ -17,13 +17,46 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent          # skills/google-agent-stack
 CONSOLE_DIR = ROOT / "console"
 DOCTOR = ROOT / "scripts" / "doctor.py"
+SECRETS = Path.home() / ".config" / "google-agent-stack" / "secrets.env"
+SECRET_FIELDS = ["GEMINI_API_KEY", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"]
 SUBPROCESS_TIMEOUT = 120
+
+
+def run_secrets():
+    """Read-only field status: which secret fields are filled. Never returns values."""
+    status = {name: False for name in SECRET_FIELDS}
+    try:
+        text = SECRETS.read_text()
+    except OSError:
+        return {"path": str(SECRETS), "exists": False, "fields": status,
+                "filled": 0, "total": len(SECRET_FIELDS)}
+    for line in text.splitlines():
+        line = line.strip()
+        if line.startswith("export "):
+            line = line[len("export "):].strip()
+        m = line.split("=", 1)
+        if len(m) != 2 or m[0] not in status:
+            continue
+        val = m[1].strip().strip('"').strip("'")
+        status[m[0]] = bool(val)
+    return {"path": str(SECRETS), "exists": True, "fields": status,
+            "filled": sum(status.values()), "total": len(SECRET_FIELDS)}
 
 
 def run_health():
     p = subprocess.run([sys.executable, str(DOCTOR)], capture_output=True, text=True,
                        timeout=SUBPROCESS_TIMEOUT)
     return {"returncode": p.returncode, "output": (p.stdout + p.stderr).strip()}
+
+
+def run_status():
+    """Structured toolchain status from doctor.py --json."""
+    p = subprocess.run([sys.executable, str(DOCTOR), "--json"], capture_output=True, text=True,
+                       timeout=SUBPROCESS_TIMEOUT)
+    try:
+        return {"returncode": p.returncode, "data": json.loads(p.stdout.strip())}
+    except json.JSONDecodeError:
+        return {"returncode": 1, "error": (p.stderr or p.stdout).strip()[-300:]}
 
 
 def run_credits():
@@ -34,6 +67,33 @@ def run_credits():
         return {"returncode": p.returncode, "output": "\n".join(lines).strip()}
     except FileNotFoundError:
         return {"returncode": 127, "output": "gflow not installed"}
+
+
+def run_auth():
+    """Read-only auth self-check for gws / gflow / colab. No values returned."""
+    out = {}
+
+    def _run(argv, timeout):
+        try:
+            p = subprocess.run(argv, capture_output=True, text=True, timeout=timeout)
+            return (p.stdout + p.stderr).strip()
+        except (subprocess.TimeoutExpired, FileNotFoundError):
+            return ""
+
+    gws_out = _run(["gws", "auth", "status"], 30)
+    out["gws"] = ("auth_method" in gws_out and "oauth2" in gws_out)
+
+    gflow_out = _run(["gflow", "auth", "status"], 30)
+    out["gflow"] = ("cookies_present: True" in gflow_out)
+
+    colab_out = _run(["colab", "whoami"], 30)
+    email = ""
+    for line in colab_out.splitlines():
+        if line.lower().startswith("email:"):
+            email = line.split(":", 1)[1].strip()
+    out["colab"] = bool("@" in email)
+    out["email"] = email if out["colab"] else ""
+    return out
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -52,9 +112,23 @@ class Handler(BaseHTTPRequestHandler):
             except subprocess.TimeoutExpired:
                 body = json.dumps({"error": "doctor.py timed out"}, ensure_ascii=False).encode()
             self._send(200, body)
+        elif path == "/api/status":
+            try:
+                body = json.dumps(run_status(), ensure_ascii=False).encode()
+            except subprocess.TimeoutExpired:
+                body = json.dumps({"error": "doctor.py timed out"}, ensure_ascii=False).encode()
+            self._send(200, body)
         elif path == "/api/credits":
             try:
                 body = json.dumps(run_credits(), ensure_ascii=False).encode()
+            except Exception as e:
+                body = json.dumps({"error": str(e)}, ensure_ascii=False).encode()
+            self._send(200, body)
+        elif path == "/api/secrets":
+            self._send(200, json.dumps(run_secrets(), ensure_ascii=False).encode())
+        elif path == "/api/auth":
+            try:
+                body = json.dumps(run_auth(), ensure_ascii=False).encode()
             except Exception as e:
                 body = json.dumps({"error": str(e)}, ensure_ascii=False).encode()
             self._send(200, body)

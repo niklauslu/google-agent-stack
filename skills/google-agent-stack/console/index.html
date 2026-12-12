@@ -341,7 +341,7 @@ const tools = [
   ['workspaceMcp', 'Workspace MCP', '不写脚本操作邮件/日历/云盘', '需 Client ID / Secret', true]
 ];
 const agents = ['Claude Code','Gemini CLI','Antigravity','Codex','Cursor','VS Code','WorkBuddy'];
-const state = { keys:0, noSpend:true };
+const state = { keys:0, noSpend:true, auth:{}, devBound:false };
 
 function renderHealth(){
   document.getElementById('healthList').innerHTML = health.map(x =>
@@ -349,30 +349,42 @@ function renderHealth(){
   ).join('');
 }
 function renderTodo(){
+  const auth = state.auth || {};
   const items = [
     ['填 3 个密钥到 secrets.env', state.keys>=3 ? 'ok':'todo'],
-    ['绑定 Google Developer Program 赠额', 'todo'],
-    ['gflow auth login --browser chrome', 'todo'],
-    ['colab usage 触发 OAuth', 'todo']
+    ['绑定 Google Developer Program 赠额（网页确认）', state.devBound ? 'ok' : 'todo'],
+    ['gws OAuth（workspace 全家桶）', auth.gws ? 'ok' : (auth.gwsChecked ? 'todo' : null)],
+    ['gflow 浏览器登录（Flow 额度）', auth.gflow ? 'ok' : (auth.gflowChecked ? 'todo' : null)],
+    ['colab OAuth（云端运行时）', auth.colab ? 'ok' : (auth.colabChecked ? 'todo' : null)]
   ];
-  document.getElementById('todoList').innerHTML = items.map((x,i)=>
-    `<div class="row"><span class="mark ${x[1]}">${x[1]==='ok'?'✓':'!'}</span><div class="grow"><div class="title">${x[0]}</div><div class="desc">${x[1]==='ok'?'已完成':'待本人操作'}</div></div></div>`
+  const visible = items.filter(x => x[1] !== null);
+  document.getElementById('todoList').innerHTML = visible.map(x =>
+    `<div class="row"><span class="mark ${x[1]}">${x[1]==='ok'?'✓':'!'}</span><div class="grow"><div class="title">${x[0]}</div><div class="desc">${x[1]==='ok'?'已完成 · 实测通过':'待本人操作'}</div></div></div>`
   ).join('');
   document.getElementById('statSecrets').innerHTML = `${state.keys}<span style="font-size:15px;color:var(--muted)">/3</span>`;
   document.getElementById('statSecretsFoot').textContent = state.keys>=3 ? '● 密钥已配置' : `● 还有 ${3-state.keys} 项待填`;
+  // 授权全部通过时，侧栏底部也提示
+  const allAuth = items.slice(2).every(x => x[1]==='ok');
+  const foot = document.querySelector('.side-foot');
+  if (allAuth && auth.checked) foot.innerHTML = '<strong>全部就绪</strong><br>密钥与授权均实测通过，可以直接开工。';
 }
-function renderTools(){
+function renderTools(live){
+  // live: {toolId: installedBool} 来自 doctor --json；缺省时用内置演示状态
   document.getElementById('toolsGrid').innerHTML = tools.map(t=>{
-    const st = t[4] ? ['ok','已安装'] : ['todo','待配置'];
+    const installed = live ? !!live[t[0]] : t[4];
+    const st = installed ? ['ok','已安装'] : ['todo','待配置'];
     return `<div class="card tool-card"><div class="tool-top"><div><div class="tool-name">${t[1]}</div><div class="tool-role">${t[2]}</div></div><span class="status ${st[0]}">${st[1]}</span></div>
       <div class="tool-meta">${t[3]}</div>
-      <div class="tool-actions"><button class="btn" onclick="toolAction('${t[0]}')">${t[4]?'查看':'配置'}</button>${t[0]==='gflow'?`<button class="btn" onclick="go('settings')">安全开关</button>`:''}</div></div>`;
+      <div class="tool-actions"><button class="btn" onclick="toolAction('${t[0]}')">${installed?'查看':'配置'}</button>${t[0]==='gflow'?`<button class="btn" onclick="go('settings')">安全开关</button>`:''}</div></div>`;
   }).join('');
 }
-function renderAgents(){
-  document.getElementById('agentsGrid').innerHTML = agents.map(a=>
-    `<div class="card agent-card"><div class="agent-logo">${a.slice(0,2).toUpperCase()}</div><div class="grow"><div class="title">${a}</div><div class="desc">4 个 MCP server 已接入</div></div><span class="status ok">已同步</span></div>`
-  ).join('');
+function renderAgents(live){
+  // live: [{name, ok, detail}] 来自 doctor --json；缺省时全部显示为已同步（演示）
+  const rows = live
+    ? live.map(a => `<div class="card agent-card"><div class="agent-logo">${a.name.slice(0,2).toUpperCase()}</div><div class="grow"><div class="title">${a.name}</div><div class="desc">${a.detail || ''}</div></div><span class="status ${a.ok?'ok':'off'}">${a.ok?'已同步':'缺配置'}</span></div>`)
+    : agents.map(a =>
+    `<div class="card agent-card"><div class="agent-logo">${a.slice(0,2).toUpperCase()}</div><div class="grow"><div class="title">${a}</div><div class="desc">4 个 MCP server 已接入</div></div><span class="status ok">已同步</span></div>`);
+  document.getElementById('agentsGrid').innerHTML = rows.join('');
 }
 function go(view){
   document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
@@ -403,16 +415,26 @@ function openModal(title, lines, delay=180){
 function closeModal(){ document.getElementById('modal').classList.add('hidden'); }
 document.getElementById('modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
-function runDoctor(){
-  openModal('环境体检', [
-    ['cmd','$ python3 scripts/doctor.py'],
-    ['','Google Agent Stack health check'],
-    ['ok','[ OK ] uv / uvx / node / npm / colab / gflow / gws'],
-    ['ok','[ OK ] 7 个 Agent 的 MCP 配置完整'],
-    ['wait','[TODO] fill secrets: GEMINI_API_KEY, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET'],
-    ['wait','[INFO] gflow: No profiles found. Run gflow auth login'],
-    ['ok','体检完成，等待用户完成授权步骤。']
-  ]);
+async function runDoctor(){
+  openModal('环境体检（真实执行 doctor.py）', [['wait','正在运行 python3 scripts/doctor.py ...']]);
+  const log = document.getElementById('modalLog');
+  try {
+    const d = await (await fetch('/api/health', {signal: AbortSignal.timeout(120000)})).json();
+    const lines = (d.output || '').split('\n').filter(Boolean);
+    log.innerHTML = '';
+    for (const [i, line] of lines.entries()) {
+      const cls = line.includes('[MISS]') || line.includes('[WARN]') ? 'wait'
+                : line.startsWith('==') || line.startsWith('Google Agent Stack') ? 'cmd' : 'ok';
+      await new Promise(r => setTimeout(r, Math.min(6000 / Math.max(lines.length,1), 120)));
+      const div = document.createElement('div');
+      div.className = cls; div.textContent = line;
+      log.appendChild(div); log.scrollTop = log.scrollHeight;
+    }
+  } catch(e) {
+    const div = document.createElement('div'); div.className = 'wait';
+    div.textContent = '读取失败（静态托管模式没有本地 API）:' + e;
+    log.appendChild(div);
+  }
 }
 function runInstall(){
   openModal('一键修复安装', [
@@ -472,6 +494,32 @@ function toggleNoSpend(){
 // 数据模式：本地 console.py 提供 /api 时用真实数据；连不上（iframe 静态托管）保持内置演示数据
 async function loadLive(){
   try {
+    // 结构化状态：工具卡片 / Agent 卡片 / 总览统计全部来自 doctor --json
+    try {
+      const st = await (await fetch('/api/status', {signal: AbortSignal.timeout(20000)})).json();
+      const d = st && st.data;
+      if (d) {
+        const bins = d.bins || [], cfgs = d.config || [], ags = d.agents || [];
+        const bin = n => (bins.find(b => b.name === n) || {}).ok;
+        const cfg = n => (cfgs.find(c => c.name === n) || {}).ok;
+        const n = document.getElementById('statTools');
+        const okBins = bins.filter(b => b.ok).length;
+        n.innerHTML = `${okBins}<span style="font-size:15px;color:var(--muted)">/${bins.length}</span>`;
+        const aEl = document.getElementById('statAgents');
+        const okAg = ags.filter(x => x.ok).length;
+        aEl.innerHTML = `${okAg}<span style="font-size:15px;color:var(--muted)">/${ags.length}</span>`;
+        renderTools({
+          dev: (d.auth || []).some(x => x.name === 'gcloud' && x.ok),
+          colabCli: bin('colab'),
+          colabMcp: cfg('bin/colab-mcp'),
+          gflow: bin('gflow'),
+          gemini: cfg('bin/gemini-mcp'),
+          gws: bin('gws'),
+          workspaceMcp: cfg('bin/google-workspace-mcp')
+        });
+        renderAgents(ags.map(a => ({name: a.name, ok: a.ok, detail: a.detail})));
+      }
+    } catch(e) {}
     const h = await fetch('/api/health', {signal: AbortSignal.timeout(3000)});
     if (!h.ok) return;
     const d = await h.json();
@@ -495,7 +543,35 @@ async function loadLive(){
         foot.className = 'foot up';
       }
     } catch(e){}
+    try {
+      const s = await (await fetch('/api/secrets', {signal: AbortSignal.timeout(3000)})).json();
+      applySecrets(s);
+    } catch(e){}
+    try {
+      const a = await (await fetch('/api/auth', {signal: AbortSignal.timeout(45000)})).json();
+      state.auth = {gws: !!a.gws, gflow: !!a.gflow, colab: !!a.colab, gwsChecked:true, gflowChecked:true, colabChecked:true, checked:true};
+      renderTodo();
+    } catch(e){}
   } catch(e) { /* 静态托管模式：保留演示数据 */ }
+}
+// 用真实 secrets.env 字段状态刷新总览统计、待办列表和密钥页标记（不显示任何值）
+function applySecrets(s){
+  state.keys = s.filled || 0;
+  renderTodo();
+  const names = {GEMINI_API_KEY:'keyGemini', GOOGLE_CLIENT_ID:'keyClient', GOOGLE_CLIENT_SECRET:'keySecret'};
+  for (const [field, id] of Object.entries(names)) {
+    const input = document.getElementById(id);
+    if (!input) continue;
+    const hint = input.parentElement.querySelector('.hint');
+    const ok = s.fields && s.fields[field];
+    if (hint) {
+      hint.textContent = ok ? '✓ 已填写（值不回显）' : hint.dataset.orig || hint.textContent;
+      if (ok) hint.style.color = 'var(--green)';
+    }
+    if (ok) input.placeholder = '已配置（内容隐藏）';
+  }
+  // 待办：密钥项已全部填好时标记完成
+  state.secretsDone = (s.filled === s.total);
 }
 renderHealth(); renderTodo(); renderTools(); renderAgents(); loadLive();
 </script>

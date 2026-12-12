@@ -5,6 +5,7 @@ import os
 import shutil
 import stat
 import subprocess
+import sys
 from pathlib import Path
 
 try:
@@ -37,6 +38,14 @@ def heading(text):
     print(f"\n== {text} ==")
 
 
+REPORT = {"bins": [], "config": [], "agents": [], "auth": [],
+          "secrets_missing": [], "servers_ok": None}
+
+
+def rec(section, ok, name, detail=""):
+    REPORT[section].append({"name": name, "ok": ok, "detail": detail})
+
+
 def check_bins():
     heading("Binaries")
     for name in ["uv", "uvx", "colab", "gflow", "gws", "google-workspace-mcp", "node", "npm", "gcloud"]:
@@ -47,6 +56,7 @@ def check_bins():
                 p = str(brew_gcloud)
         if not p:
             print(f"[MISS] {name}")
+            rec("bins", False, name, "not found")
             continue
         note = ""
         if name == "node":
@@ -57,6 +67,7 @@ def check_bins():
             except Exception as e:
                 note = f"version check failed: {e}"
         print(f"[ OK ] {name}: {p} {note}")
+        rec("bins", note == "" or note == "OK", name, note or p)
     chrome_paths = [
         Path("/Applications/Google Chrome.app"),
         Path("/usr/bin/google-chrome"),
@@ -64,10 +75,12 @@ def check_bins():
     ]
     found = [p for p in chrome_paths if p.exists()] or [Path(p) for p in [shutil.which("google-chrome"), shutil.which("chromium")] if p]
     print(f"[{' OK ' if found else 'MISS'}] Chrome/Chromium: {found[0] if found else 'not found'}")
+    rec("bins", bool(found), "Chrome/Chromium", str(found[0]) if found else "not found")
     pw = list((HOME / "Library/Caches/ms-playwright").glob("chromium-*"))
     if not pw:
         pw = list((HOME / ".cache/ms-playwright").glob("chromium-*"))
     print(f"[{' OK ' if pw else 'MISS'}] Playwright Chromium: {len(pw)} dirs")
+    rec("bins", bool(pw), "Playwright Chromium", f"{len(pw)} dirs")
 
 
 def check_stack():
@@ -78,6 +91,7 @@ def check_stack():
         p = BASE / rel
         if not p.exists():
             print(f"[MISS] {rel}")
+            rec("config", False, rel, "missing")
             continue
         mode = stat.S_IMODE(p.stat().st_mode)
         extra = ""
@@ -86,10 +100,13 @@ def check_stack():
         elif rel.endswith(".py") or "/bin/" in rel:
             extra = "executable" if mode & stat.S_IXUSR else "NOT executable"
         print(f"[ OK ] {rel} {extra}")
+        rec("config", True, rel, extra)
     secrets = BASE / "secrets.env"
     if secrets.exists():
         pending = [k for k in ["GEMINI_API_KEY", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"]
                    if f"{k}=REPLACE_WITH" in secrets.read_text(encoding="utf-8")]
+        REPORT["secrets_missing"] = pending
+        REPORT["secrets_filled"] = 3 - len(pending)
         if pending:
             print(f"[TODO] fill secrets: {', '.join(pending)} (values never printed)")
         else:
@@ -98,6 +115,7 @@ def check_stack():
     if srv.exists():
         try:
             got = set(json.loads(srv.read_text(encoding="utf-8")).get("mcpServers", {}))
+            REPORT["servers_ok"] = got == set(NAMES)
             print(f"[{' OK ' if got == set(NAMES) else 'WARN'}] servers.json: {sorted(got)}")
         except Exception as e:
             print(f"[WARN] servers.json invalid: {e}")
@@ -108,15 +126,18 @@ def check_agents():
     for label, path, key in AGENTS:
         if not path.exists():
             print(f"[MISS] {label}: {path}")
+            rec("agents", False, label, "config not found")
             continue
         try:
             cfg = json.loads(path.read_text(encoding="utf-8") or "{}")
             got = set(cfg.get(key, {}))
         except Exception as e:
             print(f"[WARN] {label}: {e}")
+            rec("agents", False, label, str(e))
             continue
         missing = [n for n in NAMES if n not in got]
         print(f"[{' OK ' if not missing else 'WARN'}] {label}: missing {missing or 'none'}")
+        rec("agents", not missing, label, "missing " + ",".join(missing) if missing else "all synced")
     codex = HOME / ".codex/config.toml"
     if tomllib and codex.exists():
         try:
@@ -149,10 +170,13 @@ def check_auth():
                                  capture_output=True, text=True, timeout=10)
             accounts = [a for a in out.stdout.strip().splitlines() if a]
             print(f"[{' OK ' if accounts else 'TODO'}] gcloud: {accounts or 'not logged in (run gcloud auth login)'}")
+            rec("auth", bool(accounts), "gcloud", accounts[0] if accounts else "not logged in")
         except Exception as e:
             print(f"[WARN] gcloud: {e}")
+            rec("auth", False, "gcloud", str(e))
     else:
         print("[MISS] gcloud: install with `brew install --cask google-cloud-sdk`")
+        rec("auth", False, "gcloud", "not installed")
     for name, cmd in [("gws", ["gws", "auth", "status"]), ("gflow", ["gflow", "auth", "status"])]:
         try:
             out = subprocess.run(cmd, capture_output=True, text=True, timeout=10)
@@ -167,6 +191,12 @@ def check_auth():
 
 
 def main():
+    if "--json" in sys.argv:
+        import contextlib
+        with contextlib.redirect_stdout(sys.stderr):
+            check_bins(); check_stack(); check_agents(); check_auth()
+        print(json.dumps(REPORT, ensure_ascii=False))
+        return
     print("Google Agent Stack health check")
     check_bins()
     check_stack()

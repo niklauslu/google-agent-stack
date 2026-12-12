@@ -469,7 +469,35 @@ function toggleNoSpend(){
     : '已解除安全限制：生成工具将注册，调用可能消耗 Flow 点数。';
   toast(state.noSpend?'已开启 --no-spend 安全模式':'已解除 --no-spend，请谨慎使用');
 }
-renderHealth(); renderTodo(); renderTools(); renderAgents();
+// 数据模式：本地 console.py 提供 /api 时用真实数据；连不上（iframe 静态托管）保持内置演示数据
+async function loadLive(){
+  try {
+    const h = await fetch('/api/health', {signal: AbortSignal.timeout(3000)});
+    if (!h.ok) return;
+    const d = await h.json();
+    if (d.returncode !== 0 && !d.output) return;
+    document.getElementById('modeBadge').textContent = '● 本机实况';
+    const box = document.getElementById('healthList');
+    box.innerHTML = (d.output||'').split('\n').filter(l=>l.startsWith('[')).map(l=>{
+      const ok = l.includes('[ OK ]');
+      const name = l.replace(/^\[[^\]]*\]\s*/, '').split(':')[0].trim();
+      const detail = l.split(':').slice(1).join(':').trim();
+      const cls = ok ? 'ok' : 'todo';
+      return `<div class="row"><span class="mark ${cls}">${ok?'✓':'!'}</span><div class="grow"><div class="title">${name}</div><div class="desc">${detail}</div></div><span class="status ${cls}">${ok?'就绪':'待处理'}</span></div>`;
+    }).join('');
+    try {
+      const c = await (await fetch('/api/credits', {signal: AbortSignal.timeout(3000)})).json();
+      const m = (c.output||'').match(/Credits:\s*(\d+)/);
+      if (m) {
+        document.querySelector('.card.stat .num').innerHTML = `${m[1]}<span style="font-size:15px;color:var(--muted)"> pts</span>`;
+        const foot = document.querySelector('.card.stat .foot');
+        foot.textContent = '● 实时读取 gflow';
+        foot.className = 'foot up';
+      }
+    } catch(e){}
+  } catch(e) { /* 静态托管模式：保留演示数据 */ }
+}
+renderHealth(); renderTodo(); renderTools(); renderAgents(); loadLive();
 </script>
 </body>
 </html>

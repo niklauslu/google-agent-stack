@@ -39,8 +39,12 @@ def heading(text):
 
 def check_bins():
     heading("Binaries")
-    for name in ["uv", "uvx", "colab", "gflow", "gws", "google-workspace-mcp", "node", "npm"]:
+    for name in ["uv", "uvx", "colab", "gflow", "gws", "google-workspace-mcp", "node", "npm", "gcloud"]:
         p = shutil.which(name)
+        if not p and name == "gcloud":
+            brew_gcloud = Path("/opt/homebrew/share/google-cloud-sdk/bin/gcloud")
+            if brew_gcloud.exists():
+                p = str(brew_gcloud)
         if not p:
             print(f"[MISS] {name}")
             continue
@@ -137,6 +141,18 @@ def check_skills():
 
 def check_auth():
     heading("Auth status (read-only)")
+    gcloud = shutil.which("gcloud") or next(
+        (str(p) for p in [Path("/opt/homebrew/share/google-cloud-sdk/bin/gcloud")] if p.exists()), None)
+    if gcloud:
+        try:
+            out = subprocess.run([gcloud, "auth", "list", "--format=value(account)"],
+                                 capture_output=True, text=True, timeout=10)
+            accounts = [a for a in out.stdout.strip().splitlines() if a]
+            print(f"[{' OK ' if accounts else 'TODO'}] gcloud: {accounts or 'not logged in (run gcloud auth login)'}")
+        except Exception as e:
+            print(f"[WARN] gcloud: {e}")
+    else:
+        print("[MISS] gcloud: install with `brew install --cask google-cloud-sdk`")
     for name, cmd in [("gws", ["gws", "auth", "status"]), ("gflow", ["gflow", "auth", "status"])]:
         try:
             out = subprocess.run(cmd, capture_output=True, text=True, timeout=10)

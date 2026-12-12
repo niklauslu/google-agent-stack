@@ -112,6 +112,11 @@ def ensure_config():
 
 def install_packages():
     print("\n== Packages ==")
+    if CHECK_ONLY:
+        report("gcloud (brew install --cask google-cloud-sdk)", shutil.which("gcloud") is not None)
+    elif not shutil.which("gcloud"):
+        print("RUN brew install --cask google-cloud-sdk")
+        subprocess.run(["brew", "install", "--cask", "google-cloud-sdk"], text=True)
     commands = [
         ["uv", "tool", "install", "google-colab-cli"],
         ["uv", "tool", "install", "gflow-cli"],
@@ -185,7 +190,9 @@ def main():
     ensure_config()
     install_companion_skills()
     sync_agents()
-    print("\nDone. Remaining: fill ~/.config/google-agent-stack/secrets.env, complete browser auth, restart agents.")
+    print("\nDone. Remaining: gcloud auth login (user), create project + enable APIs,")
+    print("fill ~/.config/google-agent-stack/secrets.env, complete browser auth, restart agents.")
+    print("OAuth client creation and API keys are done by the user in the browser, never by scripts.")
 
 
 if __name__ == "__main__":

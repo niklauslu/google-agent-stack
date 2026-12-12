@@ -25,6 +25,15 @@ colab run --gpu T4 train.py            # 临时任务，跑完自动释放
 gws drive files list --params '{"pageSize": 10}'
 gws gmail users threads list --params '{"userId": "me", "q": "is:unread"}'
 gws auth login -s drive,gmail,sheets
+
+# GCP 项目与 billing（Agent 可代做）
+gcloud billing accounts list
+gcloud billing projects link <PROJECT_ID> --billing-account=<ACCOUNT_ID>
+gcloud services enable gmail.googleapis.com drive.googleapis.com calendar-json.googleapis.com sheets.googleapis.com docs.googleapis.com tasks.googleapis.com
+
+# Gemini API 直测（key 从 secrets.env 读，勿打印）
+curl -s "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=$GEMINI_API_KEY" \
+  -H 'Content-Type: application/json' -d '{"contents":[{"parts":[{"text":"ping"}]}]}'
 ```
 
 ## Agent 内可直接使用的 prompt

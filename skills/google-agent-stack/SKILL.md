@@ -24,6 +24,7 @@ Canonical paths (relative to the current user):
 | Install / repair | Run `scripts/install.py --check`, then `scripts/install.py` |
 | Sync to another agent | Edit `servers.json`, then run `~/.config/google-agent-stack/sync.py` |
 | Auth / credits / pricing question | Read `references/tools.md` |
+| Create GCP project / enable APIs | gcloud CLI can do this; OAuth client creation and API keys stay with the user (see `references/tools.md`) |
 | Run a task or needs an example | Read `references/cookbook.md` |
 | Generate image/video | Confirm `--no-spend` has been removed from the gflow wrapper first |
 

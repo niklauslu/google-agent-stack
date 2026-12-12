@@ -1,0 +1,15 @@
+{
+  "name": "dev-google-agent-stack",
+  "plugins": [
+    {
+      "name": "google-agent-stack",
+      "source": "./",
+      "version": "0.1.0",
+      "description": "Cross-agent Google AI Pro toolchain with local console",
+      "displayName": "Google Agent Stack",
+      "displayName_i18n": { "zh-CN": "谷歌全家桶控制台" },
+      "description_i18n": { "zh-CN": "跨 Agent 的 Google AI Pro 工具链：安装、体检、同步 7 项能力，附本地控制台" },
+      "category": "developer-tools"
+    }
+  ]
+}
